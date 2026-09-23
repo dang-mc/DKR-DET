@@ -1,0 +1,58 @@
+paper: DKR-Det_R1_Clean
+scope: DKR-Det-U_and_DKR-Det-S
+source_detector:
+  family: RT-DETRv2-R50VD
+  model_id: PekingU/rtdetr_v2_r50vd
+  frozen_online: true
+protocol:
+  input_size: 512
+  inference_threshold: 0.02
+  evaluation_threshold: 0.05
+  test_then_update: true
+  evaluation_images_per_bucket: 500
+  warmup_images_per_bucket: 180
+  bucket_seed: 2026
+  experiment_seeds: [42, 1024, 2026]
+  ua_detrac_rounds: 7
+knowledge_bank:
+  positions: [encoder, decoder, class, box]
+  units_per_position: 5
+  total_units: 20
+  residual_rank: 20
+  write_quality_minimum: 0.28
+  candidate_activation_quality: 0.34
+  retained_coefficient_weight: 0.82
+  proposal_coefficient_weight: 0.18
+router:
+  depth: 2
+  hidden_dimension: 128
+  temperature: 0.28
+  trust_threshold: 0.5
+  confident_top_k: 3
+  uncertain_top_k: 4
+warmup:
+  steps: 1400
+  optimizer: AdamW
+  learning_rate: 5.0e-5
+  weight_decay: 0.01
+  gradient_clip: 1.0
+  classification_weight: 1.0
+  l1_weight: 5.0
+  giou_weight: 2.0
+  stability_weight: 0.20
+  stability_components:
+    source_consistency: 1.0
+    router_entropy: 0.02
+    parameter_shift: 0.0025
+online_update:
+  trainable_component: Knowledge_Router_MLPs_only
+  check_interval_images: 12
+  batch_size: 1
+  optimizer: AdamW
+  learning_rate: 5.0e-7
+  weight_decay: 0.0
+  gradient_clip: 0.1
+  minimum_quality: 0.32
+variants:
+  DKR-Det-S: ground_truth_warmup_only
+  DKR-Det-U: frozen_source_pseudo_label_warmup_only
